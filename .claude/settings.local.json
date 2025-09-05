@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(start.bat)",
+      "Bash(python:*)",
+      "Bash(curl:*)",
+      "WebFetch(domain:g2.antv.antgroup.com)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

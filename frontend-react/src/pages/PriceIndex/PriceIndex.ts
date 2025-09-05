@@ -1,0 +1,1 @@
+export { PriceIndex } from './index';

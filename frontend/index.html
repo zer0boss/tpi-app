@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TobaccoPrice Intelligence - 卷烟价格监测系统</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="background-boxes.css">
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <!-- Dynamic Background Animation -->
+    <div id="dynamic-background" class="dynamic-background"></div>
+    
+    <div class="container">
+        <header>
+            <h1>卷烟价格监测系统</h1>
+            <p>TobaccoPrice Intelligence</p>
+            
+            <!-- Background Animation Control -->
+            <div style="margin: 10px 0;">
+                <label style="color: rgba(255,255,255,0.8); font-size: 14px; cursor: pointer;">
+                    <input type="checkbox" id="backgroundAnimationToggle" checked style="margin-right: 8px; cursor: pointer;">
+                    启用动态背景动画
+                </label>
+            </div>
+            
+            <nav style="margin-top: 15px;">
+                <a href="price-index.html" style="color: white; text-decoration: none; padding: 8px 16px; border: 1px solid rgba(255,255,255,0.3); border-radius: 5px; margin: 0 5px; transition: all 0.3s ease;" 
+                   onmouseover="this.style.background='rgba(255,255,255,0.2)'; this.style.borderColor='rgba(255,255,255,0.5)'"
+                   onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(255,255,255,0.3)'">
+                   分类价格指数
+                </a>
+                <a href="edit.html" style="color: white; text-decoration: none; padding: 8px 16px; border: 1px solid rgba(255,255,255,0.3); border-radius: 5px; margin: 0 5px; transition: all 0.3s ease;" 
+                   onmouseover="this.style.background='rgba(255,255,255,0.2)'; this.style.borderColor='rgba(255,255,255,0.5)'"
+                   onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(255,255,255,0.3)'">
+                   商品编辑
+                </a>
+                <a href="background-boxes-demo.html" style="color: white; text-decoration: none; padding: 8px 16px; border: 1px solid rgba(255,255,255,0.3); border-radius: 5px; margin: 0 5px; transition: all 0.3s ease;" 
+                   onmouseover="this.style.background='rgba(255,255,255,0.2)'; this.style.borderColor='rgba(255,255,255,0.5)'"
+                   onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(255,255,255,0.3)'">
+                   背景动画演示
+                </a>
+            </nav>
+        </header>
+
+        <div class="stats-section">
+            <div class="stat-card">
+                <h3>总产品数</h3>
+                <p id="totalProducts">-</p>
+            </div>
+            <div class="stat-card">
+                <h3>倒挂品规数</h3>
+                <p id="invertedProducts">-</p>
+            </div>
+            <div class="stat-card">
+                <h3>最后更新</h3>
+                <p id="lastUpdate">-</p>
+            </div>
+            <div class="stat-card">
+                <h3>价格指数</h3>
+                <p id="priceIndex">-</p>
+            </div>
+        </div>
+
+        <div class="controls-section">
+            <div class="controls-main">
+                <div class="controls-container">
+                    <div class="control-group">
+                        <label for="sortSelect">排序:</label>
+                        <div class="sort-controls">
+                            <select id="sortSelect" onchange="sortProducts()">
+                                <option value="product_name">名称</option>
+                                <option value="current_price">最新价</option>
+                                <option value="guide_price">批发价</option>
+                                <option value="premium">溢价</option>
+                            </select>
+                            <button id="sortOrderBtn" class="sort-order-btn" onclick="toggleSortOrder()" title="切换排序方向">
+                                <span class="sort-arrow">↑</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label for="typeFilter">分类:</label>
+                        <select id="typeFilter" onchange="applyFilters()">
+                            <option value="">全部</option>
+                            <option value="1">一类</option>
+                            <option value="2">二类</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="manufacturerFilter">企业:</label>
+                        <div class="multiselect-dropdown" id="manufacturerFilter">
+                            <div class="multiselect-display" onclick="toggleManufacturerDropdown()">
+                                <span class="selected-text">全部</span>
+                                <span class="dropdown-arrow">▼</span>
+                            </div>
+                            <div class="multiselect-options" id="manufacturerOptions">
+                                <!-- Options will be populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label for="distributorFilter">经销:</label>
+                        <select id="distributorFilter" onchange="applyFilters()">
+                            <option value="">全部</option>
+                            <option value="1">是</option>
+                            <option value="0">否</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="priceSegmentFilter">价位段:</label>
+                        <div class="checkbox-group" id="priceSegmentFilter">
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="1"> 1
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="2"> 2
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="3"> 3
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="4"> 4
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="5"> 5
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="6"> 6
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="7"> 7
+                            </label>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label for="comprehensiveSegmentFilter">综合价位段:</label>
+                        <select id="comprehensiveSegmentFilter" onchange="applyFilters()">
+                            <option value="">全部</option>
+                            <option value="1">高价烟</option>
+                            <option value="2">高端烟</option>
+                            <option value="3">普一类</option>
+                            <option value="4">低价烟</option>
+                            <option value="5">其他</option>
+                        </select>
+                    </div>
+                    <div class="control-group price-filter">
+                        <label for="minPrice">批发价:</label>
+                        <input type="number" id="minPrice" placeholder="最低价">
+                        <span>-</span>
+                        <input type="number" id="maxPrice" placeholder="最高价">
+                        <button onclick="applyFilters()">筛选</button>
+                    </div>
+                </div>
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="输入产品名称搜索...">
+                    <button onclick="searchProducts()">搜索</button>
+                    <button onclick="clearSearch()">清除</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="products-section">
+                <div class="products-header">
+                    <h2>产品列表</h2>
+                    <div class="filter-stats">
+                        <span id="productCount">0 个产品</span>
+                        <span id="premiumCount">溢价 0 个</span>
+                    </div>
+                </div>
+                <div id="productsTable" class="products-table">
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <h2>价格走势</h2>
+                <div id="priceChart" class="chart-container"></div>
+                <div class="chart-controls">
+                    <div class="price-toggle-controls">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="showWholesale" checked onchange="updatePriceLines()">
+                            <span class="checkmark"></span>
+                            批发价格
+                        </label>
+                    </div>
+                    <p style="color: #666; font-size: 14px; margin-top: 10px;">
+                        💡 提示：鼠标滚轮/上下键缩放，手机双指缩放
+                        <br>
+                        当前显示: <span id="currentRange">三年数据</span>
+                    </p>
+                </div>
+            </div>
+            
+            <div class="chart-section full-width">
+                <h2>综合价格指数走势</h2>
+                <div id="priceIndexChart" class="chart-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="background-boxes.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

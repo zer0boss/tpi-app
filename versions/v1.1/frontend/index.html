@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TobaccoPrice Intelligence - 卷烟价格监测系统</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>卷烟价格监测系统</h1>
+            <p>TobaccoPrice Intelligence</p>
+        </header>
+
+        <div class="search-section">
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="输入产品名称搜索...">
+                <button onclick="searchProducts()">搜索</button>
+                <button onclick="clearSearch()">清除</button>
+            </div>
+            <div class="filters">
+                <select id="sortSelect" onchange="sortProducts()">
+                    <option value="product_name">按名称排序</option>
+                    <option value="current_price">按最新价排序</option>
+                    <option value="guide_price">按批发价排序</option>
+                    <option value="bili">按涨跌排序</option>
+                </select>
+                <select id="typeFilter" onchange="filterByType()">
+                    <option value="">全部类型</option>
+                    <option value="1">一类</option>
+                    <option value="2">二类</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <div class="stat-card">
+                <h3>总产品数</h3>
+                <p id="totalProducts">-</p>
+            </div>
+            <div class="stat-card">
+                <h3>倒挂品规数</h3>
+                <p id="invertedProducts">-</p>
+            </div>
+            <div class="stat-card">
+                <h3>最后更新</h3>
+                <p id="lastUpdate">-</p>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="products-section">
+                <h2>产品列表</h2>
+                <div id="productsTable" class="products-table">
+                    <div class="loading">加载中...</div>
+                </div>
+                <div class="pagination">
+                    <button onclick="changePage(-1)" id="prevBtn">上一页</button>
+                    <span id="pageInfo">第1页</span>
+                    <button onclick="changePage(1)" id="nextBtn">下一页</button>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <h2>价格走势</h2>
+                <div id="priceChart" class="chart-container"></div>
+                <div class="chart-controls">
+                    <div class="price-toggle-controls">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="showWholesale" checked onchange="updatePriceLines()">
+                            <span class="checkmark"></span>
+                            批发价格
+                        </label>
+                    </div>
+                    <p style="color: #666; font-size: 14px; margin-top: 10px;">
+                        💡 提示：鼠标滚轮/上下键缩放，手机双指缩放
+                        <br>
+                        当前显示: <span id="currentRange">三年数据</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

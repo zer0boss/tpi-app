@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # PostgreSQL数据库服务
+  database:
+    image: postgres:15-alpine
+    container_name: tpi_database
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - tpi_network
+
+  # 后端Flask应用服务
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tpi_backend
+    restart: always
+    environment:
+      DB_HOST: database
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./backend:/app
+    ports:
+      - "5000:5000"
+    networks:
+      - tpi_network
+    depends_on:
+      - database
+
+  # 前端React应用服务
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tpi_frontend
+    restart: always
+    ports:
+      - "80:80"
+    networks:
+      - tpi_network
+    depends_on:
+      - backend
+
+# 数据卷定义
+volumes:
+  postgres_data:
+
+# 网络定义
+networks:
+  tpi_network:
+    driver: bridge

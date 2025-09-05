@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品编辑后台</title>
+    <link rel="stylesheet" href="edit.css">
+    <link rel="stylesheet" href="background-boxes.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>商品编辑后台</h1>
+            <nav style="margin-top: 15px; text-align: center;">
+                <a href="index.html" style="color: #667eea; text-decoration: none; padding: 8px 16px; border: 1px solid #667eea; border-radius: 5px; margin: 0 5px; transition: all 0.3s ease;" 
+                   onmouseover="this.style.background='#667eea'; this.style.color='white'"
+                   onmouseout="this.style.background='transparent'; this.style.color='#667eea'">
+                   返回主页
+                </a>
+                <a href="price-index.html" style="color: #667eea; text-decoration: none; padding: 8px 16px; border: 1px solid #667eea; border-radius: 5px; margin: 0 5px; transition: all 0.3s ease;" 
+                   onmouseover="this.style.background='#667eea'; this.style.color='white'"
+                   onmouseout="this.style.background='transparent'; this.style.color='#667eea'">
+                   分类价格指数
+                </a>
+                <a href="background-boxes-demo.html" style="color: #667eea; text-decoration: none; padding: 8px 16px; border: 1px solid #667eea; border-radius: 5px; margin: 0 5px; transition: all 0.3s ease;" 
+                   onmouseover="this.style.background='#667eea'; this.style.color='white'"
+                   onmouseout="this.style.background='transparent'; this.style.color='#667eea'">
+                   背景动画演示
+                </a>
+            </nav>
+        </header>
+        <div class="main-layout">
+            <div class="product-list-panel">
+                <div class="search-bar">
+                    <input type="text" id="search-input" placeholder="搜索商品...">
+                    <button id="search-btn">搜索</button>
+                </div>
+                <div class="product-list" id="product-list">
+                    <!-- 商品列表将在这里动态生成 -->
+                </div>
+            </div>
+            <div class="edit-panel" id="edit-panel">
+                <form id="edit-form">
+                    <h2>编辑商品信息</h2>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="product-name">商品名称</label>
+                            <input type="text" id="product-name" name="product_name">
+                        </div>
+                        <div class="form-group">
+                            <label for="guide-price">批发价</label>
+                            <input type="number" id="guide-price" name="guide_price" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="trade-price">条价格</label>
+                            <input type="number" id="trade-price" name="trade_price" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="product-type">分类</label>
+                            <select id="product-type" name="type">
+                                <option value="1">一类</option>
+                                <option value="2">二类</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="manufacturer">生产企业</label>
+                            <input type="text" id="manufacturer" name="manufacturer">
+                        </div>
+                        <div class="form-group">
+                            <label for="company-code">公司编码</label>
+                            <input type="text" id="company-code" name="company_code">
+                        </div>
+                        <div class="form-group">
+                            <label for="price-segment">价位段</label>
+                            <select id="price-segment" name="price_segment">
+                                <option value="">未指定</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                            </select>
+                        </div>
+                        <div class="form-group switch-group">
+                            <label for="is-active">是否启用</label>
+                            <label class="switch">
+                                <input type="checkbox" id="is-active" name="is_active">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="form-group switch-group">
+                            <label for="is-distributor">是否经销</label>
+                            <label class="switch">
+                                <input type="checkbox" id="is-distributor" name="is_distributor">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-footer">
+                        <button type="submit" class="save-btn">手动保存</button>
+                        <span id="save-status"></span>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script src="background-boxes.js"></script>
+    <script src="edit.js"></script>
+</body>
+</html>
