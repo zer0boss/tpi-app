@@ -11,8 +11,16 @@ app.use(cors());
 // 解析JSON请求体
 app.use(express.json());
 
+// 检查dist目录是否存在
+const distPath = path.join(__dirname, 'dist');
+const fs = require('fs');
+
+if (!fs.existsSync(distPath)) {
+  console.warn('⚠️  警告: dist目录不存在，请运行 "npm run build" 来构建项目');
+}
+
 // 静态文件服务 - 添加更详细的配置
-app.use(express.static(path.join(__dirname, 'dist'), {
+app.use(express.static(distPath, {
   index: 'index.html',
   maxAge: '1d',
   etag: true,
@@ -22,6 +30,18 @@ app.use(express.static(path.join(__dirname, 'dist'), {
 // 添加favicon.ico支持
 app.get('/favicon.ico', (req, res) => {
   res.status(204).end();
+});
+
+// 添加构建检查端点
+app.get('/build-check', (req, res) => {
+  const indexPath = path.join(distPath, 'index.html');
+  const exists = fs.existsSync(indexPath);
+  res.json({
+    buildExists: exists,
+    distPath: distPath,
+    indexPath: indexPath,
+    files: exists ? fs.readdirSync(distPath) : []
+  });
 });
 
 // API代理到后端服务
