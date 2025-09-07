@@ -4,7 +4,15 @@
       "Bash(start.bat)",
       "Bash(python:*)",
       "Bash(curl:*)",
-      "WebFetch(domain:g2.antv.antgroup.com)"
+      "WebFetch(domain:g2.antv.antgroup.com)",
+      "Bash(npm install:*)",
+      "Bash(npm run dev:*)",
+      "Bash(npx vite:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(sed:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ],
     "deny": [],
     "ask": []

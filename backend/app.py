@@ -1,9 +1,7 @@
 import os
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-import psycopg2
-from psycopg2.extras import RealDictCursor
-import json
+import mysql.connector
 from datetime import datetime, date
 from decimal import Decimal
 
@@ -12,15 +10,15 @@ CORS(app)
 
 # 从环境变量获取数据库配置
 DB_CONFIG = {
-    'host': os.environ.get('DB_HOST', 'database'),
-    'port': os.environ.get('DB_PORT', 5432),
-    'database': os.environ.get('DB_NAME', 'TPI'),
-    'user': os.environ.get('DB_USER', 'tpi_user'),
-    'password': os.environ.get('DB_PASSWORD', 'tpi_password_123456')
+    'host': os.environ.get('DB_HOST', '192.168.1.239'),
+    'port': int(os.environ.get('DB_PORT', 3306)),
+    'database': os.environ.get('DB_NAME', 'tpi'),
+    'user': os.environ.get('DB_USER', 'zeroboss'),
+    'password': os.environ.get('DB_PASSWORD', 'zhongbo8')
 }
 
 def get_db_connection():
-    return psycopg2.connect(**DB_CONFIG, cursor_factory=RealDictCursor)
+    return mysql.connector.connect(**DB_CONFIG)
 
 def serialize_datetime(obj):
     if isinstance(obj, (datetime, date)):
@@ -28,6 +26,17 @@ def serialize_datetime(obj):
     elif isinstance(obj, Decimal):
         return float(obj)
     return obj
+
+def serialize_row(cursor, row):
+    """将MySQL查询结果行转换为字典"""
+    columns = [desc[0] for desc in cursor.description]
+    result = dict(zip(columns, row))
+    
+    # 处理特殊数据类型
+    for key, value in result.items():
+        result[key] = serialize_datetime(value)
+    
+    return result
 
 @app.route('/api/products', methods=['GET'])
 def get_products():
@@ -61,51 +70,42 @@ def get_products():
         """
         
         where_conditions = []
-        if show_inactive != '1':
-            where_conditions.append("p.is_active = true")
         params = []
-        param_index = 1
         
+        if show_inactive != '1':
+            where_conditions.append("p.is_active = 1")
         if search:
-            where_conditions.append(f"p.product_name ILIKE %s")
+            where_conditions.append("p.product_name LIKE %s")
             params.append(f"%{search}%")
-            param_index += 1
         if product_type:
-            where_conditions.append(f"p.type = %s")
+            where_conditions.append("p.type = %s")
             params.append(product_type)
-            param_index += 1
         if manufacturer:
             # Handle multiple manufacturers (comma-separated)
             manufacturers = [m.strip() for m in manufacturer.split(',') if m.strip()]
             if manufacturers:
-                placeholders = ','.join([f'%s' for _ in manufacturers])
+                placeholders = ','.join(['%s' for _ in manufacturers])
                 where_conditions.append(f"p.manufacturer IN ({placeholders})")
                 params.extend(manufacturers)
-                param_index += len(manufacturers)
         if is_distributor:
-            where_conditions.append(f"p.is_distributor = %s")
+            where_conditions.append("p.is_distributor = %s")
             params.append(is_distributor)
-            param_index += 1
         if price_segment:
             # Handle multiple price segments (comma-separated)
             segments = [s.strip() for s in price_segment.split(',') if s.strip()]
             if segments:
-                placeholders = ','.join([f'%s' for _ in segments])
+                placeholders = ','.join(['%s' for _ in segments])
                 where_conditions.append(f"p.price_segment IN ({placeholders})")
                 params.extend(segments)
-                param_index += len(segments)
         if comprehensive_price_segment:
-            where_conditions.append(f"p.comprehensive_price_segment = %s")
+            where_conditions.append("p.comprehensive_price_segment = %s")
             params.append(comprehensive_price_segment)
-            param_index += 1
         if min_price:
-            where_conditions.append(f"p.guide_price >= %s")
+            where_conditions.append("p.guide_price >= %s")
             params.append(min_price)
-            param_index += 1
         if max_price:
-            where_conditions.append(f"p.guide_price <= %s")
+            where_conditions.append("p.guide_price <= %s")
             params.append(max_price)
-            param_index += 1
 
         where_clause = " WHERE " + " AND ".join(where_conditions) if where_conditions else ""
         
@@ -120,7 +120,7 @@ def get_products():
             order_clause = f" ORDER BY p.{sort_by} {sort_order}"
         
         # Pagination
-        limit_clause = f" LIMIT %s OFFSET %s"
+        limit_clause = " LIMIT %s OFFSET %s"
         
         # Execute query
         final_params = params + [limit, offset]
@@ -128,21 +128,24 @@ def get_products():
         cursor.execute(query, final_params)
         products = cursor.fetchall()
         
+        # Convert to dict format
+        products_list = [serialize_row(cursor, row) for row in products]
+        
         # Get total count
-        count_query = "SELECT COUNT(*) as count FROM products p" + where_clause
+        count_query = "SELECT COUNT(*) FROM products p" + where_clause
         cursor.execute(count_query, params)
         total_result = cursor.fetchone()
-        total = total_result['count']
+        total = total_result[0] if total_result else 0
         
         cursor.close()
         connection.close()
         
-        return json.dumps({
-            'products': products,
+        return jsonify({
+            'products': products_list,
             'total': total,
             'page': page,
             'limit': limit
-        }, default=serialize_datetime, ensure_ascii=False), 200, {'Content-Type': 'application/json'}
+        })
         
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -157,7 +160,7 @@ def get_manufacturers():
         query = "SELECT DISTINCT manufacturer FROM products WHERE manufacturer IS NOT NULL AND manufacturer != '' ORDER BY manufacturer"
         cursor.execute(query)
         manufacturers_result = cursor.fetchall()
-        manufacturers = [row['manufacturer'] for row in manufacturers_result]
+        manufacturers = [row[0] for row in manufacturers_result]
         
         cursor.close()
         connection.close()
@@ -181,17 +184,20 @@ def get_price_history(product_id):
             FROM price_history ph
             JOIN products p ON ph.product_id = p.product_id
             WHERE ph.product_id = %s
-            AND ph.money_day >= CURRENT_DATE - INTERVAL '%s days'
+            AND ph.money_day >= DATE_SUB(CURDATE(), INTERVAL %s DAY)
             ORDER BY ph.money_day ASC
         """
         
         cursor.execute(query, (product_id, days))
         history = cursor.fetchall()
         
+        # Convert to dict format
+        history_list = [serialize_row(cursor, row) for row in history]
+        
         cursor.close()
         connection.close()
         
-        return json.dumps({'history': history}, default=serialize_datetime, ensure_ascii=False), 200, {'Content-Type': 'application/json'}
+        return jsonify({'history': history_list})
         
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -203,31 +209,34 @@ def get_dashboard():
         connection = get_db_connection()
         cursor = connection.cursor()
         
-        cursor.execute("SELECT COUNT(*) as total_products FROM products WHERE is_active = true")
+        cursor.execute("SELECT COUNT(*) FROM products WHERE is_active = 1")
         total_products_result = cursor.fetchone()
-        total_products = total_products_result['total_products']
+        total_products = total_products_result[0] if total_products_result else 0
         
-        cursor.execute("SELECT COUNT(*) as inverted_products FROM products WHERE current_price < guide_price AND is_active = true")
+        cursor.execute("SELECT COUNT(*) FROM products WHERE current_price < guide_price AND is_active = 1")
         inverted_products_result = cursor.fetchone()
-        inverted_products = inverted_products_result['inverted_products']
+        inverted_products = inverted_products_result[0] if inverted_products_result else 0
         
         cursor.execute("""
             SELECT p.product_name, p.current_price, p.bili, p.updated_at
             FROM products p
-            WHERE p.is_active = true
+            WHERE p.is_active = 1
             ORDER BY p.updated_at DESC
             LIMIT 5
         """)
         recent_changes = cursor.fetchall()
         
+        # Convert to dict format
+        recent_changes_list = [serialize_row(cursor, row) for row in recent_changes]
+        
         cursor.close()
         connection.close()
         
-        return json.dumps({
+        return jsonify({
             'total_products': total_products,
             'inverted_products': inverted_products,
-            'recent_changes': recent_changes
-        }, default=serialize_datetime, ensure_ascii=False), 200, {'Content-Type': 'application/json'}
+            'recent_changes': recent_changes_list
+        })
         
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -251,14 +260,14 @@ def get_price_index():
         cursor.execute(query_base, (base_date_str,))
         base_data = cursor.fetchone()
         
-        base_price = base_data['base_price'] if base_data and base_data['base_price'] else daily_avg_prices[0]['avg_price']
+        base_price = base_data[0] if base_data and base_data[0] else daily_avg_prices[0][1]
         
         price_index_history = []
         for record in daily_avg_prices:
-            if record['money_day'].isoformat() >= base_date_str:
-                index_value = (record['avg_price'] / base_price) * 100
+            if str(record[0]) >= base_date_str:
+                index_value = (record[1] / base_price) * 100
                 price_index_history.append({
-                    'date': record['money_day'].isoformat(),
+                    'date': str(record[0]),
                     'index': round(float(index_value), 2)
                 })
         
@@ -267,10 +276,10 @@ def get_price_index():
         cursor.close()
         connection.close()
 
-        return json.dumps({
+        return jsonify({
             'latest_index': latest_index,
             'history': price_index_history
-        }, default=serialize_datetime, ensure_ascii=False), 200, {'Content-Type': 'application/json'}
+        })
 
     except Exception as e:
         return jsonify({'error': str(e)}), 500

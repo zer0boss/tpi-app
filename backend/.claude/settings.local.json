@@ -115,7 +115,18 @@
       "Bash(git commit:*)",
       "Read(K:\\vscode\\TPI/**)",
       "Read(K:\\vscode\\TPI/**)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "WebSearch",
+      "WebFetch(domain:docs.github.com)",
+      "Bash(npm run dev:*)",
+      "Bash(python:*)",
+      "Bash(taskkill:*)",
+      "Bash(psql:*)",
+      "Bash(pip install:*)",
+      "Bash(curl:*)",
+      "Bash(ping:*)",
+      "Bash(ren:*)",
+      "Bash(lsof:*)"
     ],
     "deny": [],
     "ask": []

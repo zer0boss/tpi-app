@@ -218,21 +218,23 @@ pip install -r requirements.txt
 ### 4.2 配置环境变量
 ```bash
 # 创建环境变量文件
-nano /var/www/myapp/.env
+nano /var/www/tpi/.env
 ```
 
 添加必要的环境变量：
 ```
 FLASK_APP=app.py
 FLASK_ENV=production
-DATABASE_URL=postgresql://appuser:your_secure_password@localhost/appdb
+DATABASE_URL=postgresql://zeroboss:zhongbo8@localhost/TPI
 SECRET_KEY=your_secret_key_here
 ```
+
+这一部分看K:\vscode\TPI\ENV_CONFIG.md
 
 ### 4.3 测试应用运行
 ```bash
 # 激活虚拟环境
-source /var/www/myapp/venv/bin/activate
+source /var/www/tpi/venv/bin/activate
 
 # 运行应用（测试）
 python app.py
@@ -243,10 +245,10 @@ python app.py
 ### 5.1 构建React应用
 ```bash
 # 克隆或复制React应用
-git clone https://github.com/yourusername/your-react-app.git /var/www/myapp/frontend
+git clone https://github.com/zer0boss/tpi-app.git /var/www/tpi/frontend-react
 
 # 进入前端目录
-cd /var/www/myapp/frontend
+cd /var/www/tpi/frontend-react
 
 # 安装依赖
 npm install
@@ -258,12 +260,23 @@ npm run build
 ### 5.2 配置环境变量
 ```bash
 # 创建生产环境变量文件
-nano /var/www/myapp/frontend/.env.production
+sudo nano /var/www/tpi/frontend-react/.env.production
 ```
 
 添加必要的环境变量：
 ```
-REACT_APP_API_URL=https://yourdomain.com/api
+# REACT_APP_API_URL=https://yourdomain.com/api
+REACT_APP_API_URL=http://localhost:5000/api  #本地部署
+
+# 后端API地址
+REACT_APP_API_URL=http://localhost:5000/api
+
+# 应用名称
+REACT_APP_NAME=Tobacco Price Intelligence
+
+# 版本号
+REACT_APP_VERSION=1.0.0
+
 ```
 
 ## 6. Web服务器配置（Nginx）
@@ -281,18 +294,18 @@ sudo systemctl enable nginx
 ### 6.2 配置Nginx站点
 ```bash
 # 创建站点配置文件
-sudo nano /etc/nginx/sites-available/myapp
+sudo nano /etc/nginx/sites-available/tpi
 ```
 
 添加以下配置：
 ```nginx
 server {
     listen 80;
-    server_name yourdomain.com www.yourdomain.com;
+    server_name zeroboss.top www.zeroboss.top;
 
     # React前端静态文件
     location / {
-        root /var/www/myapp/frontend/build;
+        root /var/www/tpi/frontend/build;
         index index.html index.htm;
         try_files $uri $uri/ /index.html;
     }
@@ -318,7 +331,7 @@ server {
 启用站点：
 ```bash
 # 创建符号链接启用站点
-sudo ln -s /etc/nginx/sites-available/myapp /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/tpi /etc/nginx/sites-enabled/
 
 # 测试Nginx配置
 sudo nginx -t
@@ -356,7 +369,7 @@ sudo certbot renew --dry-run
 ### 8.1 创建Flask应用服务
 ```bash
 # 创建systemd服务文件
-sudo nano /etc/systemd/system/myapp.service
+sudo nano /etc/systemd/system/tpi.service
 ```
 
 添加以下配置：
@@ -368,9 +381,9 @@ After=network.target
 [Service]
 User=www-data
 Group=www-data
-WorkingDirectory=/var/www/myapp
-Environment=PATH=/var/www/myapp/venv/bin
-ExecStart=/var/www/myapp/venv/bin/python app.py
+WorkingDirectory=/var/www/tpi
+Environment=PATH=/var/www/tpi/venv/bin
+ExecStart=/var/www/tpi/venv/bin/python app.py
 Restart=always
 
 [Install]
@@ -383,13 +396,13 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload
 
 # 启动服务
-sudo systemctl start myapp
+sudo systemctl start tpi
 
 # 设置开机自启
-sudo systemctl enable myapp
+sudo systemctl enable tpi
 
 # 检查服务状态
-sudo systemctl status myapp
+sudo systemctl status tpi
 ```
 
 ## 9. 监控和日志配置
@@ -397,7 +410,7 @@ sudo systemctl status myapp
 ### 9.1 配置日志轮转
 ```bash
 # 创建日志轮转配置
-sudo nano /etc/logrotate.d/myapp
+sudo nano /etc/logrotate.d/tpi
 ```
 
 添加以下配置：
