@@ -43,6 +43,34 @@
    npm run build
    ```
 
+2. 启动生产服务器：
+   ```bash
+   # 使用简单服务器（推荐）
+   npm run simple
+   
+   # 或使用原服务器
+   npm start
+   
+   # 或直接使用node
+   node simple-server.js
+   ```
+
+### 部署服务器启动脚本
+
+项目包含了启动脚本以简化部署：
+
+- **Windows**: 运行 `start-frontend.bat`
+- **Linux/macOS**: 运行 `start-frontend.sh`
+
+这些脚本会自动安装依赖、构建项目并启动服务器。
+
+### 生产环境部署
+
+1. 构建生产版本：
+   ```bash
+   npm run build
+   ```
+
 2. 构建后的文件位于 `dist/` 目录中，可部署到任何Web服务器。
 
 ## 后端部署
