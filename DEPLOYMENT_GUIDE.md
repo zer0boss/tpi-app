@@ -2,20 +2,122 @@
 
 本指南详细说明如何部署Tobacco Price Intelligence (TPI) 系统，包括前端和后端服务的配置。
 
-## 系统架构
+## 一键部署 (推荐)
 
+项目包含了一键部署脚本，可以自动完成所有部署步骤：
+
+```bash
+# 克隆项目
+git clone <repository-url>
+cd TPI
+
+# 运行一键部署脚本
+./deploy.sh
 ```
-┌─────────────────┐    API请求    ┌─────────────────┐
-│   前端应用      │ ◄───────────► │   后端服务      │
-│  (React/Vite)   │               │  (Python Flask) │
-└─────────────────┘               └─────────────────┘
-         │                                 │
-         ▼                                 ▼
-  ┌─────────────┐                  ┌─────────────┐
-  │  浏览器访问  │                  │   数据库    │
-  │ (局域网/外网) │                  │  (MySQL)    │
-  └─────────────┘                  └─────────────┘
+
+该脚本将自动完成以下任务：
+1. 安装系统依赖
+2. 配置MySQL数据库
+3. 部署前端和后端应用
+4. 配置Nginx反向代理
+5. 设置系统服务
+6. 启动所有服务
+
+## 一键部署脚本详细说明
+
+### 脚本功能
+
+`deploy.sh` 脚本是一个完整的自动化部署解决方案，包含以下功能：
+
+1. **系统检查**
+   - 检查Ubuntu版本兼容性
+   - 验证root权限
+   - 更新系统包
+
+2. **依赖安装**
+   - 安装Node.js、Python、MySQL等系统依赖
+   - 自动处理Node.js版本过旧的情况
+
+3. **数据库配置**
+   - 启动MySQL服务
+   - 创建tpi数据库
+   - 创建zeroboss用户并授予权限
+   - 初始化表结构
+
+4. **应用部署**
+   - 后端：创建Python虚拟环境，安装依赖，配置环境变量
+   - 前端：安装依赖，构建生产版本，配置环境变量
+
+5. **服务配置**
+   - 配置Nginx反向代理
+   - 创建systemd服务文件
+   - 设置文件权限
+
+6. **服务启动**
+   - 启动后端服务
+   - 启动Nginx服务
+
+### 使用方法
+
+1. **准备工作**
+   ```bash
+   # 克隆项目到服务器
+   git clone <repository-url>
+   cd TPI
+   
+   # 添加执行权限
+   chmod +x deploy.sh
+   ```
+
+2. **运行部署脚本**
+   ```bash
+   # 运行一键部署
+   ./deploy.sh
+   ```
+
+3. **验证部署**
+   部署完成后，可以通过以下URL访问：
+   - 应用程序: `http://your-server-ip`
+   - 健康检查: `http://your-server-ip/health`
+   - 后端API: `http://your-server-ip/api/`
+
+### 管理命令
+
+部署完成后，可以使用以下命令管理服务：
+
+```bash
+# 查看后端服务状态
+sudo systemctl status tpi-backend
+
+# 重启后端服务
+sudo systemctl restart tpi-backend
+
+# 查看后端日志
+sudo journalctl -u tpi-backend -f
+
+# 重启Nginx
+sudo systemctl restart nginx
 ```
+
+### 故障排除
+
+如果部署过程中遇到问题：
+
+1. **检查系统要求**
+   - 确保使用Ubuntu 20.04、22.04或24.04
+   - 确保有足够的磁盘空间和内存
+
+2. **查看详细日志**
+   ```bash
+   # 查看部署脚本输出
+   ./deploy.sh 2>&1 | tee deploy.log
+   
+   # 查看系统服务日志
+   sudo journalctl -u tpi-backend
+   ```
+
+3. **手动部署**
+   如果一键部署失败，可以参考手动部署步骤进行部署
 
 ## 前端部署
 
