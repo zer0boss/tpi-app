@@ -1,0 +1,309 @@
+# TPI 系统部署指南
+
+本指南详细说明如何部署Tobacco Price Intelligence (TPI) 系统，包括前端和后端服务的配置。
+
+## 系统架构
+
+```
+┌─────────────────┐    API请求    ┌─────────────────┐
+│   前端应用      │ ◄───────────► │   后端服务      │
+│  (React/Vite)   │               │  (Python Flask) │
+└─────────────────┘               └─────────────────┘
+         │                                 │
+         ▼                                 ▼
+  ┌─────────────┐                  ┌─────────────┐
+  │  浏览器访问  │                  │   数据库    │
+  │ (局域网/外网) │                  │  (MySQL)    │
+  └─────────────┘                  └─────────────┘
+```
+
+## 前端部署
+
+### 开发环境运行
+
+1. 进入前端目录：
+   ```bash
+   cd frontend
+   ```
+
+2. 安装依赖：
+   ```bash
+   npm install
+   ```
+
+3. 启动开发服务器：
+   ```bash
+   npm run dev
+   ```
+
+### 生产环境部署
+
+1. 构建生产版本：
+   ```bash
+   npm run build
+   ```
+
+2. 构建后的文件位于 `dist/` 目录中，可部署到任何Web服务器。
+
+## 后端部署
+
+### 运行后端服务
+
+1. 进入后端目录：
+   ```bash
+   cd backend
+   ```
+
+2. 安装Python依赖：
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. 启动后端服务：
+   ```bash
+   python app.py
+   ```
+
+## 网络访问配置
+
+### 局域网访问配置
+
+#### 1. 前端配置
+
+前端Vite开发服务器默认只绑定到localhost。要使其他设备可以访问，需要修改 `vite.config.ts`：
+
+```typescript
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: '0.0.0.0',  // 绑定到所有网络接口
+    port: 5173,
+  }
+})
+```
+
+#### 2. 后端配置
+
+后端Flask应用已经配置为监听所有网络接口：
+
+```python
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)
+```
+
+#### 3. 防火墙配置
+
+确保防火墙允许以下端口：
+- 前端：5173
+- 后端：5000
+
+Windows防火墙配置示例：
+```cmd
+# 添加入站规则允许5173端口
+netsh advfirewall firewall add rule name="TPI Frontend" dir=in action=allow protocol=TCP localport=5173
+
+# 添加入站规则允许5000端口
+netsh advfirewall firewall add rule name="TPI Backend" dir=in action=allow protocol=TCP localport=5000
+```
+
+### 外网访问配置
+
+#### 1. 使用Nginx反向代理
+
+创建Nginx配置文件 `/etc/nginx/sites-available/tpi`：
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;  # 替换为你的域名或公网IP
+    
+    # 前端静态文件
+    location / {
+        root /path/to/frontend/dist;
+        index index.html;
+        try_files $uri $uri/ /index.html;
+    }
+    
+    # API请求代理到后端
+    location /api/ {
+        proxy_pass http://127.0.0.1:5000/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+启用配置：
+```bash
+ln -s /etc/nginx/sites-available/tpi /etc/nginx/sites-enabled/
+nginx -t  # 测试配置
+systemctl reload nginx  # 重新加载Nginx
+```
+
+#### 2. 端口映射（如果在NAT后面）
+
+如果服务器在路由器后面，需要配置端口映射：
+- 外部端口80映射到内部端口80
+- 外部端口443映射到内部端口443
+
+#### 3. SSL证书配置
+
+使用Let's Encrypt获取免费SSL证书：
+```bash
+# 安装certbot
+apt install certbot python3-certbot-nginx
+
+# 获取证书
+certbot --nginx -d your-domain.com
+
+# 自动续期
+crontab -e
+# 添加以下行：
+0 12 * * * /usr/bin/certbot renew --quiet
+```
+
+## 环境变量配置
+
+### 前端环境变量
+
+在 `frontend/.env` 文件中配置：
+
+```bash
+# 开发环境API基础URL
+VITE_API_BASE_URL=http://localhost:5000/api
+
+# 生产环境API基础URL
+VITE_API_BASE_URL_PROD=https://your-domain.com/api
+```
+
+### 后端环境变量
+
+在 `backend/.env` 文件中配置：
+
+```bash
+# 数据库配置
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=tpi
+DB_USER=zeroboss
+DB_PASSWORD=zhongbo8
+
+# 应用配置
+FLASK_APP=app.py
+FLASK_ENV=production
+FLASK_DEBUG=False
+PORT=5000
+HOST=0.0.0.0
+```
+
+## 数据库配置
+
+### MySQL数据库设置
+
+1. 创建数据库和用户：
+   ```sql
+   CREATE DATABASE tpi CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'zeroboss'@'%' IDENTIFIED BY 'zhongbo8';
+   GRANT ALL PRIVILEGES ON tpi.* TO 'zeroboss'@'%';
+   FLUSH PRIVILEGES;
+   ```
+
+2. 初始化表结构：
+   ```bash
+   mysql -u zeroboss -p tpi < config/init.sql
+   ```
+
+## 故障排除
+
+### 常见问题
+
+#### 1. 其他设备无法访问开发服务器
+
+检查：
+- Vite配置中的host是否设置为'0.0.0.0'
+- 防火墙是否阻止了端口5173
+- 网络连接是否正常
+
+#### 2. API请求失败
+
+检查：
+- 后端服务是否正在运行
+- API基础URL配置是否正确
+- 防火墙是否阻止了端口5000
+- 数据库连接是否正常
+
+#### 3. 跨域问题
+
+确保后端已启用CORS：
+```python
+from flask_cors import CORS
+app = Flask(__name__)
+CORS(app)  # 启用CORS
+```
+
+### 日志查看
+
+#### 前端日志
+```bash
+# 开发服务器日志
+npm run dev
+```
+
+#### 后端日志
+```bash
+# Flask应用日志
+python app.py
+```
+
+## 性能优化
+
+### 前端优化
+
+1. 启用Gzip压缩（Nginx配置）：
+   ```nginx
+   gzip on;
+   gzip_vary on;
+   gzip_min_length 1024;
+   gzip_types text/plain text/css text/xml text/javascript application/javascript application/xml+rss application/json;
+   ```
+
+2. 启用浏览器缓存：
+   ```nginx
+   location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg)$ {
+       expires 1y;
+       add_header Cache-Control "public, immutable";
+   }
+   ```
+
+### 后端优化
+
+1. 使用数据库连接池：
+   ```python
+   import mysql.connector.pooling
+   
+   DB_CONFIG = {
+       'pool_name': 'tpi_pool',
+       'pool_size': 10,
+       'host': os.environ.get('DB_HOST', 'localhost'),
+       'port': int(os.environ.get('DB_PORT', 3306)),
+       'database': os.environ.get('DB_NAME', 'tpi'),
+       'user': os.environ.get('DB_USER', 'zeroboss'),
+       'password': os.environ.get('DB_PASSWORD', 'zhongbo8')
+   }
+   ```
+
+2. 启用Flask应用调试模式（仅开发环境）：
+   ```python
+   app.run(host='0.0.0.0', port=5000, debug=True)
+   ```
+
+## 安全建议
+
+1. 生产环境中关闭Flask调试模式
+2. 使用HTTPS加密传输
+3. 定期更新依赖包
+4. 限制数据库用户权限
+5. 使用环境变量存储敏感信息
+6. 启用防火墙并只开放必要端口

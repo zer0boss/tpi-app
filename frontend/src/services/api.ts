@@ -7,8 +7,15 @@ interface ApiResponse<T> {
   message?: string;
 }
 
-// API基础URL - 智能识别环境
+// API基础URL - 使用环境变量配置
 function getApiBaseUrl(): string {
+  // 优先使用环境变量配置的API基础URL
+  const envBaseUrl = import.meta.env.VITE_API_BASE_URL;
+  if (envBaseUrl) {
+    return envBaseUrl;
+  }
+  
+  // 如果没有环境变量配置，则使用智能识别
   const hostname = window.location.hostname;
   const port = window.location.port;
   
@@ -19,6 +26,7 @@ function getApiBaseUrl(): string {
   } else if (hostname === 'localhost' || hostname === '127.0.0.1') {
     return `${window.location.protocol}//${hostname}:5000/api`;
   } else {
+    // 对于其他IP地址，使用相同的主机名和5000端口
     return `${window.location.protocol}//${hostname}:5000/api`;
   }
 }

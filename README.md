@@ -33,20 +33,30 @@ TobaccoPrice Intelligence 是一个卷烟价格监测系统，提供实时价格
 
 ### 1. 启动后端API服务
 ```bash
-cd TPI/backend
+cd backend
 python app.py
 ```
-服务将在 http://localhost:5000 启动
+服务将在 http://localhost:5000 启动，局域网内可通过 `http://your-ip:5000` 访问
 
 ### 2. 启动前端服务
+对于新版本React前端：
 ```bash
-cd TPI/frontend
+cd frontend
+npm install
+npm run dev
+```
+
+对于旧版本静态前端：
+```bash
+cd frontend
 python -m http.server 3000
 ```
 或使用其他静态文件服务器
 
 ### 3. 访问系统
-打开浏览器访问：http://localhost:3000
+- 本地访问：http://localhost:5173 (React) 或 http://localhost:3000 (静态)
+- 局域网访问：http://your-machine-ip:5173 (React) 或 http://your-machine-ip:3000 (静态)
+- 确保防火墙允许相应端口的入站连接
 
 ## 📡 API接口文档
 
