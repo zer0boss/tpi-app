@@ -1,9 +1,100 @@
 #!/bin/bash
 
 # TPI 完整项目一键部署脚本 (Ubuntu)
-# 此脚本将安装系统依赖、部署前端和后端，并配置系统服务
+# 此脚本将从Git克隆代码、安装系统依赖、部署前端和后端，并配置系统服务
 
 set -e  # 遇到错误时退出
+
+# 默认配置
+DEFAULT_REPO_URL="https://github.com/your-username/tpi.git"
+DEFAULT_BRANCH="main"
+DEFAULT_INSTALL_DIR="/var/www/tpi"
+
+# 显示使用说明
+show_usage() {
+    echo "TPI 一键部署脚本"
+    echo "用法: $0 [选项]"
+    echo
+    echo "选项:"
+    echo "  -r, --repo URL     Git仓库URL (默认: $DEFAULT_REPO_URL)"
+    echo "  -b, --branch NAME  Git分支名称 (默认: $DEFAULT_BRANCH)"
+    echo "  -d, --dir PATH     安装目录 (默认: $DEFAULT_INSTALL_DIR)"
+    echo "  -h, --help         显示此帮助信息"
+    echo
+    echo "示例:"
+    echo "  $0"
+    echo "  $0 -r https://github.com/your-org/tpi.git -b develop"
+    echo "  $0 --repo https://github.com/your-org/tpi.git --dir /opt/tpi"
+}
+
+# 解析命令行参数
+parse_args() {
+    REPO_URL="$DEFAULT_REPO_URL"
+    BRANCH="$DEFAULT_BRANCH"
+    INSTALL_DIR="$DEFAULT_INSTALL_DIR"
+    
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -r|--repo)
+                REPO_URL="$2"
+                shift 2
+                ;;
+            -b|--branch)
+                BRANCH="$2"
+                shift 2
+                ;;
+            -d|--dir)
+                INSTALL_DIR="$2"
+                shift 2
+                ;;
+            -h|--help)
+                show_usage
+                exit 0
+                ;;
+            *)
+                echo "未知选项: $1"
+                show_usage
+                exit 1
+                ;;
+        esac
+    done
+}
+
+# 克隆Git仓库
+clone_repository() {
+    log "克隆Git仓库: $REPO_URL (分支: $BRANCH)"
+    
+    # 检查目标目录是否存在
+    if [ -d "$INSTALL_DIR" ]; then
+        warn "安装目录 $INSTALL_DIR 已存在"
+        read -p "是否删除并重新克隆? (y/N): " -n 1 -r
+        echo
+        if [[ $REPLY =~ ^[Yy]$ ]]; then
+            sudo rm -rf "$INSTALL_DIR"
+        else
+            log "使用现有目录内容"
+            cd "$INSTALL_DIR"
+            return
+        fi
+    fi
+    
+    # 创建安装目录的父目录
+    sudo mkdir -p "$(dirname "$INSTALL_DIR")"
+    
+    # 克隆仓库
+    if ! git clone -b "$BRANCH" "$REPO_URL" "$INSTALL_DIR"; then
+        error "克隆仓库失败"
+        exit 1
+    fi
+    
+    # 更改目录所有者
+    sudo chown -R $USER:$USER "$INSTALL_DIR"
+    
+    # 进入项目目录
+    cd "$INSTALL_DIR"
+    
+    success "仓库克隆完成"
+}
 
 # 颜色定义
 RED='\033[0;31m'
@@ -413,6 +504,12 @@ main() {
     success "🚀 开始部署 TPI 项目"
     success "==========================================="
     echo
+    
+    # 解析命令行参数
+    parse_args "$@"
+    
+    # 克隆Git仓库
+    clone_repository
     
     # 检查权限
     check_root

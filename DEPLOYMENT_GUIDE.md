@@ -4,24 +4,53 @@
 
 ## 一键部署 (推荐)
 
-项目包含了一键部署脚本，可以自动完成所有部署步骤：
+项目包含了一键部署脚本，可以从零开始自动完成所有部署步骤：
+
+### 直接下载并运行脚本
+
+```bash
+# 下载部署脚本
+wget https://raw.githubusercontent.com/your-username/tpi/main/deploy.sh
+
+# 添加执行权限
+chmod +x deploy.sh
+
+# 运行一键部署
+./deploy.sh
+```
+
+### 或者克隆仓库后运行
 
 ```bash
 # 克隆项目
-git clone <repository-url>
+git clone https://github.com/your-username/tpi.git
 cd TPI
 
 # 运行一键部署脚本
 ./deploy.sh
 ```
 
+### 自定义部署参数
+
+```bash
+# 指定Git仓库和分支
+./deploy.sh -r https://github.com/your-org/tpi.git -b develop
+
+# 指定安装目录
+./deploy.sh --dir /opt/tpi
+
+# 查看所有选项
+./deploy.sh --help
+```
+
 该脚本将自动完成以下任务：
-1. 安装系统依赖
-2. 配置MySQL数据库
-3. 部署前端和后端应用
-4. 配置Nginx反向代理
-5. 设置系统服务
-6. 启动所有服务
+1. 克隆Git仓库
+2. 安装系统依赖
+3. 配置MySQL数据库
+4. 部署前端和后端应用
+5. 配置Nginx反向代理
+6. 设置系统服务
+7. 启动所有服务
 
 ## 一键部署脚本详细说明
 
