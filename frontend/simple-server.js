@@ -11,8 +11,18 @@ app.use(cors());
 // 解析JSON请求体
 app.use(express.json());
 
-// 静态文件服务
-app.use(express.static(path.join(__dirname, 'dist')));
+// 静态文件服务 - 添加更详细的配置
+app.use(express.static(path.join(__dirname, 'dist'), {
+  index: 'index.html',
+  maxAge: '1d',
+  etag: true,
+  redirect: false
+}));
+
+// 添加favicon.ico支持
+app.get('/favicon.ico', (req, res) => {
+  res.status(204).end();
+});
 
 // API代理到后端服务
 const { createProxyMiddleware } = require('http-proxy-middleware');
@@ -33,6 +43,15 @@ app.get('/health', (req, res) => {
 // SPA路由支持
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+});
+
+// 404错误处理
+app.use((req, res, next) => {
+  res.status(404).json({ 
+    error: 'Not Found', 
+    message: `Cannot ${req.method} ${req.url}`,
+    timestamp: new Date().toISOString()
+  });
 });
 
 // 错误处理中间件

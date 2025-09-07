@@ -196,14 +196,39 @@ crontab -e
 
 ### 前端环境变量
 
-在 `frontend/.env` 文件中配置：
+在 `frontend/.env` 文件中配置开发环境变量：
 
 ```bash
 # 开发环境API基础URL
 VITE_API_BASE_URL=http://localhost:5000/api
 
 # 生产环境API基础URL
-VITE_API_BASE_URL_PROD=https://your-domain.com/api
+VITE_API_BASE_URL_PROD=/api
+
+# 应用名称
+VITE_APP_NAME=Tobacco Price Intelligence
+
+# 应用版本
+VITE_APP_VERSION=2.2
+
+# 生产环境标识
+VITE_ENV=production
+```
+
+生产环境可以使用 `frontend/.env.production` 文件：
+
+```bash
+# 生产环境API基础URL
+VITE_API_BASE_URL_PROD=/api
+
+# 应用名称
+VITE_APP_NAME=Tobacco Price Intelligence
+
+# 应用版本
+VITE_APP_VERSION=2.2
+
+# 生产环境标识
+VITE_ENV=production
 ```
 
 ### 后端环境变量

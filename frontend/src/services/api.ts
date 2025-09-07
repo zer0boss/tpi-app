@@ -15,7 +15,19 @@ function getApiBaseUrl(): string {
     return envBaseUrl;
   }
   
-  // 如果没有环境变量配置，则使用智能识别
+  // 检查是否为生产环境
+  const isProduction = import.meta.env.PROD;
+  if (isProduction) {
+    // 生产环境使用相对路径或环境变量配置的生产URL
+    const prodBaseUrl = import.meta.env.VITE_API_BASE_URL_PROD;
+    if (prodBaseUrl) {
+      return prodBaseUrl;
+    }
+    // 默认使用/api前缀，由服务器代理处理
+    return '/api';
+  }
+  
+  // 开发环境使用智能识别
   const hostname = window.location.hostname;
   const port = window.location.port;
   
