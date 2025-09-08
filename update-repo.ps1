@@ -199,3 +199,70 @@ git log --oneline -5
 
 Write-Output ""
 Write-ColorOutput "🎉 更新完成!" -Color Green
+
+# 打包项目
+Write-Output ""
+Write-ColorOutput "📦 开始打包项目..." -Color Cyan
+try {
+    # 检查是否存在 package.json 文件
+    if (Test-Path "package.json") {
+        Write-Output "检测到 Node.js 项目，使用 npm 进行打包..."
+        npm run build
+        if ($LASTEXITCODE -eq 0) {
+            Write-ColorOutput "✅ 项目打包成功!" -Color Green
+        } else {
+            Write-ColorOutput "❌ 项目打包失败!" -Color Red
+        }
+    }
+    # 检查是否存在 requirements.txt 文件 (Python 项目)
+    elseif (Test-Path "requirements.txt") {
+        Write-Output "检测到 Python 项目..."
+        Write-ColorOutput "✅ Python 项目准备就绪!" -Color Green
+    }
+    # 检查是否存在 .csproj 文件 (C# 项目)
+    elseif (Get-ChildItem -Path "." -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue) {
+        Write-Output "检测到 .NET 项目，使用 dotnet 进行打包..."
+        dotnet build --configuration Release
+        if ($LASTEXITCODE -eq 0) {
+            Write-ColorOutput "✅ 项目打包成功!" -Color Green
+        } else {
+            Write-ColorOutput "❌ 项目打包失败!" -Color Red
+        }
+    }
+    else {
+        Write-Output "未检测到标准项目类型，跳过打包步骤..."
+    }
+} catch {
+    Write-ColorOutput "⚠️  打包过程中出现异常: $($_.Exception.Message)" -Color Yellow
+}
+
+# 推送更改到远程仓库
+Write-Output ""
+Write-ColorOutput "🚀 推送更改到远程仓库..." -Color Cyan
+try {
+    # 检查是否有未提交的更改
+    $status = git status --porcelain
+    if ($status) {
+        Write-Output "检测到未提交的更改，自动提交..."
+        git add .
+        git commit -m "Auto commit after build $(Get-Date)"
+        if ($LASTEXITCODE -eq 0) {
+            Write-ColorOutput "✅ 更改已提交到本地仓库" -Color Green
+        } else {
+            Write-ColorOutput "❌ 提交失败!" -Color Red
+        }
+    }
+    
+    # 推送到远程仓库
+    git push origin $Branch
+    if ($LASTEXITCODE -eq 0) {
+        Write-ColorOutput "✅ 更改已推送到远程仓库!" -Color Green
+    } else {
+        Write-ColorOutput "❌ 推送失败!" -Color Red
+    }
+} catch {
+    Write-ColorOutput "⚠️  推送过程中出现异常: $($_.Exception.Message)" -Color Yellow
+}
+
+Write-Output ""
+Write-ColorOutput "🏁 所有操作已完成!" -Color Green
