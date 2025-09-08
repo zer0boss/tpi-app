@@ -58,6 +58,39 @@ python -m http.server 3000
 - 局域网访问：http://your-machine-ip:5173 (React) 或 http://your-machine-ip:3000 (静态)
 - 确保防火墙允许相应端口的入站连接
 
+## 🔄 代码更新
+
+### Windows环境更新
+
+项目提供了Windows环境下的更新脚本：
+
+**批处理脚本 (简单版本)**:
+```cmd
+update-repo.bat
+```
+
+**PowerShell脚本 (功能完整版)**:
+```powershell
+# PowerShell中运行
+.\update-repo.ps1
+
+# 强制更新（不提示确认）
+.\update-repo.ps1 -Force
+
+# 自动暂存更改
+.\update-repo.ps1 -Stash
+```
+
+### Linux/Mac环境更新
+
+```bash
+# 简单更新
+git pull origin main
+
+# 或使用提供的脚本
+./update-repo.sh
+```
+
 ## 📡 API接口文档
 
 ### 产品相关接口
