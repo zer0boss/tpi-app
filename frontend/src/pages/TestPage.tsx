@@ -11,7 +11,7 @@ export const TestPage: React.FC = () => {
   const testAPI = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/dashboard');
+      const response = await fetch('/api/dashboard');
       const data = await response.json();
       setApiResult(`✅ API连接成功! 产品总数: ${data.total_products}, 倒挂产品: ${data.inverted_products}`);
     } catch (error) {

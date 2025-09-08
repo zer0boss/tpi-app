@@ -7,43 +7,8 @@ interface ApiResponse<T> {
   message?: string;
 }
 
-// API基础URL - 使用环境变量配置
-function getApiBaseUrl(): string {
-  // 优先使用环境变量配置的API基础URL
-  const envBaseUrl = import.meta.env.VITE_API_BASE_URL;
-  if (envBaseUrl) {
-    return envBaseUrl;
-  }
-  
-  // 检查是否为生产环境
-  const isProduction = import.meta.env.PROD;
-  if (isProduction) {
-    // 生产环境使用相对路径或环境变量配置的生产URL
-    const prodBaseUrl = import.meta.env.VITE_API_BASE_URL_PROD;
-    if (prodBaseUrl) {
-      return prodBaseUrl;
-    }
-    // 默认使用/api前缀，由服务器代理处理
-    return '/api';
-  }
-  
-  // 开发环境使用智能识别
-  const hostname = window.location.hostname;
-  const port = window.location.port;
-  
-  if (hostname === 'www.zeroboss.top') {
-    return `${window.location.protocol}//www.zeroboss.top:${port}/api`;
-  } else if (hostname === '192.168.1.68') {
-    return `${window.location.protocol}//192.168.1.68:5000/api`;
-  } else if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return `${window.location.protocol}//${hostname}:5000/api`;
-  } else {
-    // 对于其他IP地址，使用相同的主机名和5000端口
-    return `${window.location.protocol}//${hostname}:5000/api`;
-  }
-}
-
-const API_BASE_URL = getApiBaseUrl();
+// API基础URL - 统一使用相对路径，由开发服务器或Nginx代理处理
+const API_BASE_URL = '/api';
 
 // 创建axios实例
 const apiClient = axios.create({

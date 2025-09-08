@@ -6,7 +6,18 @@ from datetime import datetime, date
 from decimal import Decimal
 
 app = Flask(__name__)
-CORS(app)
+# 配置CORS以支持开发和生产环境
+CORS(app, origins=[
+    'http://localhost:5173',  # Vite开发服务器
+    'http://localhost:3000',  # Node.js开发服务器
+    'http://127.0.0.1:5173',  # Vite开发服务器(IP)
+    'http://127.0.0.1:3000',  # Node.js开发服务器(IP)
+    'http://localhost',       # 生产环境
+    'http://127.0.0.1',      # 生产环境(IP)
+    'https://localhost',      # 生产环境(HTTPS)
+    'https://127.0.0.1',     # 生产环境(IP, HTTPS)
+    '*'                       # 其他源（在生产环境中可能需要限制）
+], supports_credentials=True)
 
 # 从环境变量获取数据库配置
 DB_CONFIG = {
@@ -346,4 +357,6 @@ def update_product(product_db_id):
         return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    port = int(os.environ.get('PORT', 5000))
+    debug = os.environ.get('FLASK_DEBUG', 'True').lower() == 'true'
+    app.run(host='0.0.0.0', port=port, debug=debug)
